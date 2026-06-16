@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="金流管理">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>個人金流管理</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#f3f4f6;--card:#fff;--border:#e5e7eb;--shadow:0 1px 3px rgba(0,0,0,.1);
+--text:#1f2937;--text2:#6b7280;--text3:#9ca3af;
+--green:#10b981;--green-bg:#ecfdf5;--red:#ef4444;--red-bg:#fef2f2;
+--blue:#2563eb;--blue-bg:#eff6ff;--yellow:#f59e0b;
+--radius:10px;--gap:12px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;padding-bottom:72px;-webkit-tap-highlight-color:transparent}
+.container{max-width:900px;margin:0 auto;padding:var(--gap)}
+h1{font-size:1.3rem;padding:16px var(--gap) 8px;text-align:center}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:var(--gap);box-shadow:var(--shadow)}
+.card h2{font-size:1rem;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.card h3{font-size:.92rem;margin:12px 0 8px;color:var(--text2)}
+/* Tab bar */
+.tab-bar{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--border);display:flex;z-index:100;padding-bottom:env(safe-area-inset-bottom)}
+.tab-bar button{flex:1;border:none;background:none;padding:8px 4px 6px;font-size:.65rem;color:var(--text3);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+.tab-bar button .ico{font-size:1.3rem}
+.tab-bar button.active{color:var(--blue);font-weight:600}
+.tab-page{display:none}.tab-page.active{display:block}
+/* Forms */
+.form-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;align-items:flex-end}
+.form-group{display:flex;flex-direction:column;flex:1;min-width:120px}
+.form-group label{font-size:.75rem;color:var(--text2);margin-bottom:2px}
+.form-group input,.form-group select,.form-group textarea{border:1px solid var(--border);border-radius:6px;padding:8px;font-size:.9rem;width:100%;background:var(--card)}
+.form-group input:focus,.form-group select:focus{outline:none;border-color:var(--blue)}
+textarea{resize:vertical;min-height:80px;font-family:monospace;font-size:.8rem}
+.btn{border:none;border-radius:6px;padding:8px 16px;font-size:.85rem;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-weight:500}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-success{background:var(--green);color:#fff}
+.btn-danger{background:var(--red);color:#fff}
+.btn-warning{background:var(--yellow);color:#fff}
+.btn-outline{background:none;border:1px solid var(--border);color:var(--text)}
+.btn-sm{padding:4px 10px;font-size:.78rem}
+.btn-group{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+/* Tables */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:.82rem;white-space:nowrap}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--border)}
+th{background:#f9fafb;font-weight:600;position:sticky;top:0}
+td:first-child,th:first-child{text-align:left}
+tr:hover td{background:#f9fafb}
+.text-green{color:var(--green)}.text-red{color:var(--red)}.text-blue{color:var(--blue)}
+.total-row{font-weight:700;background:#f0f9ff!important}
+.total-row td{border-top:2px solid var(--blue)}
+/* Summary cards */
+.summary-row{display:flex;gap:var(--gap);flex-wrap:wrap;margin-bottom:var(--gap)}
+.summary-card{flex:1;min-width:140px;border-radius:var(--radius);padding:12px;text-align:center}
+.summary-card .val{font-size:1.2rem;font-weight:700}
+.summary-card .lbl{font-size:.75rem;color:var(--text2)}
+.sc-income{background:var(--green-bg);color:var(--green)}
+.sc-expense{background:var(--red-bg);color:var(--red)}
+.sc-surplus{background:var(--blue-bg);color:var(--blue)}
+/* Chart */
+.chart-container{margin:12px 0}
+.chart-container svg{width:100%;height:auto}
+/* Collapsible */
+.collapse-toggle{cursor:pointer;user-select:none;display:flex;align-items:center;gap:4px}
+.collapse-toggle::before{content:"▶";font-size:.7rem;transition:transform .2s}
+.collapse-toggle.open::before{transform:rotate(90deg)}
+.collapse-body{display:none;padding-top:8px}
+.collapse-body.open{display:block}
+/* Segment panel */
+.segment-panel{background:#f9fafb;border:1px solid var(--border);border-radius:8px;padding:10px;margin:8px 0}
+/* Filter */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:var(--gap)}
+.filter-bar .form-group{min-width:100px;flex:unset}
+/* Misc */
+.empty{text-align:center;color:var(--text3);padding:20px;font-size:.85rem}
+.badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:.72rem;font-weight:600}
+.badge-up{background:#dcfce7;color:#16a34a}.badge-down{background:#fef2f2;color:#dc2626}
+.instructions{font-size:.85rem;color:var(--text2);line-height:1.7}
+.instructions li{margin-bottom:4px}
+hr{border:none;border-top:1px solid var(--border);margin:16px 0}
+@media(max-width:500px){
+  .form-group{min-width:100%}
+  .summary-card .val{font-size:1rem}
+}
+</style>
+</head>
+<body>
+
+<h1>💰 個人金流管理</h1>
+
+<div class="container">
+  <!-- Tab 1: Overview -->
+  <div id="tab-overview" class="tab-page active">
+    <div class="filter-bar">
+      <div class="form-group"><label>起始月份</label><input type="month" id="filter-from"></div>
+      <div class="form-group"><label>結束月份</label><input type="month" id="filter-to"></div>
+      <button class="btn btn-primary btn-sm" onclick="renderOverview()">篩選</button>
+    </div>
+    <div id="overview-summary" class="summary-row"></div>
+    <div class="card"><h2>📊 月度現金流</h2><div class="tbl-wrap" id="overview-table"></div></div>
+    <div class="card"><h2>📈 趨勢圖</h2><div class="chart-container" id="overview-line-chart"></div></div>
+    <div class="card"><h2>🥧 收入分類</h2><div class="chart-container" id="overview-income-pie"></div></div>
+    <div class="card"><h2>🥧 支出分類</h2><div class="chart-container" id="overview-expense-pie"></div></div>
+    <div class="card"><h2>📊 資產組成</h2><div class="chart-container" id="overview-asset-bar"></div></div>
+  </div>
+
+  <!-- Tab 2: Assets -->
+  <div id="tab-assets" class="tab-page">
+    <div class="card">
+      <h2>📈 股票</h2>
+      <div class="form-row">
+        <div class="form-group"><label>股票代號</label><input id="stock-ticker" placeholder="如 2330"></div>
+        <div class="form-group"><label>國家</label><select id="stock-country"><option value="台灣">台灣</option><option value="美國">美國</option></select></div>
+        <div class="form-group"><label>股數</label><input id="stock-shares" type="number" step="any"></div>
+        <div class="form-group"><label>入帳年月</label><input id="stock-date" type="month"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addStock()">＋ 新增股票</button>
+      <div class="tbl-wrap" id="stock-table"></div>
+    </div>
+    <div class="card">
+      <h2>🏦 其他資產</h2>
+      <div class="form-row">
+        <div class="form-group"><label>資產名稱</label><input id="oa-name" placeholder="如 定存"></div>
+        <div class="form-group"><label>金額</label><input id="oa-amount" type="number" step="any"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addOtherAsset()">＋ 新增</button>
+      <div class="tbl-wrap" id="oa-table"></div>
+    </div>
+  </div>
+
+  <!-- Tab 3: Income -->
+  <div id="tab-income" class="tab-page">
+    <div class="card">
+      <h2>💼 薪資所得</h2>
+      <div class="form-row">
+        <div class="form-group"><label>名稱</label><input id="sal-label" placeholder="如 本薪"></div>
+        <div class="form-group"><label>初始月薪</label><input id="sal-amount" type="number" step="any"></div>
+        <div class="form-group"><label>起始月份</label><input id="sal-start" type="month"></div>
+        <div class="form-group"><label>中止日(選填)</label><input id="sal-end" type="month"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addSalary()">＋ 新增薪資</button>
+      <div id="salary-list"></div>
+    </div>
+    <div class="card">
+      <h2>⏰ 加班費</h2>
+      <div class="form-row">
+        <div class="form-group"><label>金額</label><input id="ot-amount" type="number" step="any"></div>
+        <div class="form-group"><label>年月</label><input id="ot-date" type="month"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addOvertime()">＋ 新增</button>
+      <div class="tbl-wrap" id="ot-table"></div>
+    </div>
+    <div class="card">
+      <h2>💵 股利所得</h2>
+      <div class="form-row">
+        <div class="form-group"><label>選擇股票</label><select id="div-stock" onchange="onDivStockChange()"><option value="">--</option></select></div>
+        <div class="form-group"><label>股數</label><input id="div-shares" type="number" step="any"></div>
+        <div class="form-group"><label>每股股利</label><input id="div-per" type="number" step="any" oninput="calcDivTotal()"></div>
+        <div class="form-group"><label>合計</label><input id="div-total" type="number" readonly></div>
+        <div class="form-group"><label>年月</label><input id="div-date" type="month"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addDividend()">＋ 新增</button>
+      <div class="tbl-wrap" id="div-table"></div>
+    </div>
+    <div class="card">
+      <h2>🏠 租金收入</h2>
+      <div class="form-row">
+        <div class="form-group"><label>物件名稱</label><input id="rent-prop" placeholder="如 台北套房"></div>
+        <div class="form-group"><label>月租金</label><input id="rent-amount" type="number" step="any"></div>
+        <div class="form-group"><label>起始月份</label><input id="rent-start" type="month"></div>
+        <div class="form-group"><label>中止日(選填)</label><input id="rent-end" type="month"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addRental()">＋ 新增</button>
+      <div class="tbl-wrap" id="rent-table"></div>
+    </div>
+    <div class="card">
+      <h2>📦 其他收入</h2>
+      <div class="form-row">
+        <div class="form-group"><label>項目</label><input id="oi-item" placeholder="如 獎金"></div>
+        <div class="form-group"><label>金額</label><input id="oi-amount" type="number" step="any"></div>
+        <div class="form-group"><label>年月</label><input id="oi-date" type="month"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addOtherIncome()">＋ 新增</button>
+      <div class="tbl-wrap" id="oi-table"></div>
+    </div>
+  </div>
+
+  <!-- Tab 4: Liabilities -->
+  <div id="tab-liabilities" class="tab-page">
+    <div class="card">
+      <h2>🏧 信貸</h2>
+      <div class="form-row">
+        <div class="form-group"><label>貸款本金</label><input id="cl-principal" type="number" step="any"></div>
+        <div class="form-group"><label>年利率(%)</label><input id="cl-rate" type="number" step="any" placeholder="如 2.5"></div>
+        <div class="form-group"><label>期數(月)</label><input id="cl-term" type="number"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>銀行</label><input id="cl-bank" placeholder="如 中信"></div>
+        <div class="form-group"><label>起始月份</label><input id="cl-start" type="month"></div>
+        <div class="form-group"><label>中止日(選填)</label><input id="cl-end" type="month"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addCreditLoan()">＋ 新增信貸</button>
+      <div id="cl-list"></div>
+    </div>
+    <div class="card">
+      <h2>🏡 房貸</h2>
+      <div class="form-row">
+        <div class="form-group"><label>貸款本金</label><input id="mg-principal" type="number" step="any"></div>
+        <div class="form-group"><label>年利率(%)</label><input id="mg-rate" type="number" step="any" placeholder="如 1.8"></div>
+        <div class="form-group"><label>期數(月)</label><input id="mg-term" type="number"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>物件</label><input id="mg-prop" placeholder="如 自住宅"></div>
+        <div class="form-group"><label>起始月份</label><input id="mg-start" type="month"></div>
+        <div class="form-group"><label>中止日(選填)</label><input id="mg-end" type="month"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addMortgage()">＋ 新增房貸</button>
+      <div id="mg-list"></div>
+    </div>
+    <div class="card">
+      <h2>📋 其他負債</h2>
+      <div class="form-row">
+        <div class="form-group"><label>項目</label><input id="ol-item" placeholder="如 親友借款"></div>
+        <div class="form-group"><label>金額</label><input id="ol-amount" type="number" step="any"></div>
+        <div class="form-group"><label>年月</label><input id="ol-date" type="month"></div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addOtherLiability()">＋ 新增</button>
+      <div class="tbl-wrap" id="ol-table"></div>
+    </div>
+  </div>
+
+  <!-- Tab 5: Settings -->
+  <div id="tab-settings" class="tab-page">
+    <div class="card">
+      <h2>⚙️ 設定</h2>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="exportJSON()">📥 匯出 JSON 檔案</button>
+        <button class="btn btn-success" onclick="document.getElementById('import-file').click()">📤 匯入 JSON 檔案</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importJSON(event)">
+      </div>
+      <hr>
+      <h3>文字匯出 / 匯入</h3>
+      <div class="form-group" style="margin:8px 0"><textarea id="settings-textarea" rows="6" placeholder="JSON 資料"></textarea></div>
+      <div class="btn-group">
+        <button class="btn btn-outline btn-sm" onclick="exportToTextarea()">匯出至文字框</button>
+        <button class="btn btn-outline btn-sm" onclick="importFromTextarea()">從文字框匯入</button>
+      </div>
+      <hr>
+      <button class="btn btn-danger" onclick="clearAllData()">🗑️ 清除所有資料</button>
+      <hr>
+      <div class="instructions">
+        <h3>使用說明</h3>
+        <ul>
+          <li>資料會自動儲存在瀏覽器中，關閉後再開啟資料仍在。建議定期匯出 JSON 作為備份。</li>
+          <li>在「資產」頁面新增股票後，可在「收入」頁面的股利所得中選取。</li>
+          <li>薪資支援「調薪」功能：新增薪資後，點擊展開可新增調薪記錄。</li>
+          <li>信貸/房貸採本息平均攤還計算，可展開查看攤還明細。</li>
+          <li>設定「中止日」可讓定期項目提前結束。</li>
+          <li>總覽頁面可透過日期篩選器查看特定期間的現金流。</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<nav class="tab-bar" id="tab-bar">
+  <button class="active" data-tab="overview"><span class="ico">📊</span>總覽</button>
+  <button data-tab="assets"><span class="ico">🏦</span>資產</button>
+  <button data-tab="income"><span class="ico">💰</span>收入</button>
+  <button data-tab="liabilities"><span class="ico">💳</span>負債</button>
+  <button data-tab="settings"><span class="ico">⚙️</span>設定</button>
+</nav>
+
+<script>
+// ====== UTILITIES ======
+const COLORS = ["#2563eb","#10b981","#f59e0b","#ef4444","#8b5cf6","#ec4899","#06b6d4","#84cc16"];
+const LS_KEY = "cashflow-data";
+let uid = Date.now();
+function genId() { return ++uid; }
+function fmt(n) { return n == null ? '' : Number(n).toLocaleString('zh-TW', {maximumFractionDigits:0}); }
+function fmtD(n) { return n == null ? '' : Number(n).toLocaleString('zh-TW', {maximumFractionDigits:2}); }
+function parseNum(v) { const n = parseFloat(v); return isNaN(n) ? 0 : n; }
+function monthAdd(ym, n) {
+  const [y, m] = ym.split('-').map(Number);
+  const total = y * 12 + (m - 1) + n;
+  const ny = Math.floor(total / 12), nm = (total % 12) + 1;
+  return ny + '-' + String(nm).padStart(2, '0');
+}
+function monthDiff(a, b) {
+  const [ay, am] = a.split('-').map(Number);
+  const [by, bm] = b.split('-').map(Number);
+  return (by - ay) * 12 + (bm - am);
+}
+function monthRange(start, end) {
+  const res = [];
+  let cur = start;
+  while (cur <= end) { res.push(cur); cur = monthAdd(cur, 1); }
+  return res;
+}
+function nowMonth() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+}
+
+// ====== DATA ======
+function emptyState() {
+  return { stocks:[], otherAssets:[], salaries:[], overtimes:[], dividends:[], rentals:[], otherIncomes:[], creditLoans:[], mortgages:[], otherLiabilities:[] };
+}
+let DATA = emptyState();
+
+function save() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(DATA)); } catch(e) { console.error(e); }
+}
+function load() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      const empty = emptyState();
+      for (const k of Object.keys(empty)) { if (!d[k]) d[k] = []; }
+      DATA = d;
+    }
+  } catch(e) { console.error(e); }
+}
+
+// ====== TAB NAVIGATION ======
+document.getElementById('tab-bar').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  const tab = btn.dataset.tab;
+  document.querySelectorAll('.tab-page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-bar button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'overview') renderOverview();
+  if (tab === 'income') refreshDivStockSelect();
+});
+
+// ====== STOCKS ======
+let editStockId = null;
+function addStock() {
+  const ticker = document.getElementById('stock-ticker').value.trim();
+  const country = document.getElementById('stock-country').value;
+  const shares = parseNum(document.getElementById('stock-shares').value);
+  const date = document.getElementById('stock-date').value;
+  if (!ticker) return alert('請輸入股票代號');
+  if (editStockId) {
+    const item = DATA.stocks.find(s => s.id === editStockId);
+    if (item) { Object.assign(item, {ticker, country, shares, date}); }
+    editStockId = null;
+  } else {
+    DATA.stocks.push({id: genId(), ticker, country, shares, date});
+  }
+  save(); renderStocks();
+  ['stock-ticker','stock-shares','stock-date'].forEach(id => document.getElementById(id).value = '');
+}
+function editStock(id) {
+  const s = DATA.stocks.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('stock-ticker').value = s.ticker;
+  document.getElementById('stock-country').value = s.country;
+  document.getElementById('stock-shares').value = s.shares;
+  document.getElementById('stock-date').value = s.date || '';
+  editStockId = id;
+}
+function delStock(id) {
+  if (!confirm('確定刪除？')) return;
+  DATA.stocks = DATA.stocks.filter(s => s.id !== id);
+  save(); renderStocks();
+}
+function renderStocks() {
+  const el = document.getElementById('stock-table');
+  if (!DATA.stocks.length) { el.innerHTML = '<p class="empty">尚無股票</p>'; return; }
+  let h = '<table><thead><tr><th>代號</th><th>國家</th><th>股數</th><th>入帳月</th><th>操作</th></tr></thead><tbody>';
+  DATA.stocks.forEach(s => {
+    h += `<tr><td>${s.ticker}</td><td>${s.country}</td><td>${fmt(s.shares)}</td><td>${s.date||''}</td>
+    <td><button class="btn btn-outline btn-sm" onclick="editStock(${s.id})">編輯</button> <button class="btn btn-danger btn-sm" onclick="delStock(${s.id})">刪除</button></td></tr>`;
+  });
+  h += '</tbody></table>';
+  el.innerHTML = h;
+}
+
+// ====== OTHER ASSETS ======
+let editOAId = null;
+function addOtherAsset() {
+  const name = document.getElementById('oa-name').value.trim();
+  const amount = parseNum(document.getElementById('oa-amount').value);
+  if (!name) return alert('請輸入名稱');
+  if (editOAId) {
+    const item = DATA.otherAssets.find(x => x.id === editOAId);
+    if (item) Object.assign(item, {name, amount});
+    editOAId = null;
+  } else {
+    DATA.otherAssets.push({id: genId(), name, amount});
+  }
+  save(); renderOA();
+  ['oa-name','oa-amount'].forEach(id => document.getElementById(id).value = '');
+}
+function editOA(id) {
+  const s = DATA.otherAssets.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('oa-name').value = s.name;
+  document.getElementById('oa-amount').value = s.amount;
+  editOAId = id;
+}
+function delOA(id) {
+  if (!confirm('確定刪除？')) return;
+  DATA.otherAssets = DATA.otherAssets.filter(x => x.id !== id);
+  save(); renderOA();
+}
+function renderOA() {
+  const el = document.getElementById('oa-table');
+  if (!DATA.otherAssets.length) { el.innerHTML = '<p class="empty">尚無其他資產</p>'; return; }
+  let h = '<table><thead><tr><th>名稱</th><th>金額</th><th>操作</th></tr></thead><tbody>';
+  DATA.otherAssets.forEach(s => {
+    h += `<tr><td>${s.name}</td><td>${fmt(s.amount)}</td>
+    <td><button class="btn btn-outline btn-sm" onclick="editOA(${s.id})">編輯</button> <button class="btn btn-danger btn-sm" onclick="delOA(${s.id})">刪除</button></td></tr>`;
+  });
+  h += '</tbody></table>';
+  el.innerHTML = h;
+}
+
+// ====== SALARIES ======
+function addSalary() {
+  const label = document.getElementById('sal-label').value.trim();
+  const amount = parseNum(document.getElementById('sal-amount').value);
+  const startDate = document.getElementById('sal-start').value;
+  const endDate = document.getElementById('sal-end').value || '';
+  if (!label || !startDate) return alert('請輸入名稱與起始月份');
+  DATA.salaries.push({id: genId(), label, startDate, endDate, segments: [{effectiveDate: startDate, amount}]});
+  save(); renderSalaries();
+  ['sal-label','sal-amount','sal-start','sal-end'].forEach(id => document.getElementById(id).value = '');
+}
+function delSalary(id) {
+  if (!confirm('確定刪除？')) return;
+  DATA.salaries = DATA.salaries.filter(x => x.id !== id);
+  save(); renderSalaries();
+}
+function editSalaryEnd(id) {
+  const s = DATA.salaries.find(x => x.id === id);
+  if (!s) return;
+  const v = prompt('設定中止日 (YYYY-MM，留空取消)', s.endDate || '');
+  if (v === null) return;
+  s.endDate = v;
+  save(); renderSalaries();
+}
+function addAdjustment(id) {
+  const s = DATA.salaries.find(x => x.id === id);
+  if (!s) return;
+  const dateEl = document.getElementById('adj-date-' + id);
+  const amtEl = document.getElementById('adj-amt-' + id);
+  const ed = dateEl.value;
+  const amt = parseNum(amtEl.value);
+  if (!ed) return alert('請輸入調薪生效月份');
+  if (ed <= s.startDate) return alert('調薪日期須晚於起始月份');
+  s.segments.push({effectiveDate: ed, amount: amt});
+  s.segments.sort((a, b) => a.effectiveDate.localeCompare(b.effectiveDate));
+  save(); renderSalaries();
+  dateEl.value = ''; amtEl.value = '';
+}
+function delAdjustment(salId, idx) {
+  const s = DATA.salaries.find(x => x.id === salId);
+  if (!s || idx === 0) return;
+  s.segments.splice(idx, 1);
+  save(); renderSalaries();
+}
+function toggleCollapse(el) {
+  el.classList.toggle('open');
+  const body = el.nextElementSibling;
+  body.classList.toggle('open');
+}
+function renderSalaries() {
+  const el = document.getElementById('salary-list');
+  if (!DATA.salaries.length) { el.innerHTML = '<p class="empty">尚無薪資</p>'; return; }
+  let h = '';
+  DATA.salaries.forEach(s => {
+    const lastSeg = s.segments[s.segments.length - 1];
+    h += `<div class="card" style="margin-top:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>${s.label}</strong>
+        <span>目前月薪: ${fmt(lastSeg.amount)}</span>
+      </div>
+      <div style="font-size:.8rem;color:var(--text2)">
+        ${s.startDate} ~ ${s.endDate || '持續中'}
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-outline btn-sm" onclick="editSalaryEnd(${s.id})">設定中止日</button>
+        <button class="btn btn-danger btn-sm" onclick="delSalary(${s.id})">刪除</button>
+      </div>
+      <div style="margin-top:8px">
+        <div class="collapse-toggle" onclick="toggleCollapse(this)">調薪記錄 (${s.segments.length}筆)</div>
+        <div class="collapse-body">
+          <div class="segment-panel">
+            <div class="form-row">
+              <div class="form-group"><label>生效月份</label><input type="month" id="adj-date-${s.id}"></div>
+              <div class="form-group"><label>調整後月薪</label><input type="number" step="any" id="adj-amt-${s.id}"></div>
+            </div>
+            <button class="btn btn-success btn-sm" onclick="addAdjustment(${s.id})">＋ 新增調薪</button>
+          </div>
+          <div class="tbl-wrap"><table><thead><tr><th>生效月份</th><th>月薪</th><th>調幅</th><th>操作</th></tr></thead><tbody>`;
+    s.segments.forEach((seg, i) => {
+      let diff = '', pct = '';
+      if (i > 0) {
+        const prev = s.segments[i - 1].amount;
+        const d = seg.amount - prev;
+        const p = prev ? ((d / prev) * 100).toFixed(1) : 0;
+        diff = (d >= 0 ? '+' : '') + fmt(d);
+        pct = (d >= 0 ? '+' : '') + p + '%';
+      }
+      h += `<tr><td>${seg.effectiveDate}</td><td>${fmt(seg.amount)}</td>
+        <td>${i === 0 ? '初始' : `${diff} <span class="badge ${parseNum(diff)>=0?'badge-up':'badge-down'}">${pct}</span>`}</td>
+        <td>${i > 0 ? `<button class="btn btn-danger btn-sm" onclick="delAdjustment(${s.id},${i})">刪除</button>` : ''}</td></tr>`;
+    });
+    h += '</tbody></table></div></div></div></div>';
+  });
+  el.innerHTML = h;
+}
+function getSalaryForMonth(sal, month) {
+  if (month < sal.startDate) return 0;
+  if (sal.endDate && month > sal.endDate) return 0;
+  let amt = 0;
+  for (const seg of sal.segments) {
+    if (seg.effectiveDate <= month) amt = seg.amount;
+  }
+  return amt;
+}
+
+// ====== OVERTIMES ======
+let editOTId = null;
+function addOvertime() {
+  const amount = parseNum(document.getElementById('ot-amount').value);
+  const date = document.getElementById('ot-date').value;
+  if (!date) return alert('請輸入年月');
+  if (editOTId) {
+    const item = DATA.overtimes.find(x => x.id === editOTId);
+    if (item) Object.assign(item, {amount, date});
+    editOTId = null;
+  } else {
+    DATA.overtimes.push({id: genId(), amount, date});
+  }
+  save(); renderOT();
+  ['ot-amount','ot-date'].forEach(id => document.getElementById(id).value = '');
+}
+function editOT(id) {
+  const s = DATA.overtimes.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('ot-amount').value = s.amount;
+  document.getElementById('ot-date').value = s.date;
+  editOTId = id;
+}
+function delOT(id) {
+  if (!confirm('確定刪除？')) return;
+  DATA.overtimes = DATA.overtimes.filter(x => x.id !== id);
+  save(); renderOT();
+}
+function renderOT() {
+  const el = document.getElementById('ot-table');
+  if (!DATA.overtimes.length) { el.innerHTML = '<p class="empty">尚無加班費</p>'; return; }
+  let h = '<table><thead><tr><th>年月</th><th>金額</th><th>操作</th></tr></thead><tbody>';
+  DATA.overtimes.sort((a,b) => a.date.localeCompare(b.date)).forEach(s => {
+    h += `<tr><td>${s.date}</td><td>${fmt(s.amount)}</td>
+    <td><button class="btn btn-outline btn-sm" onclick="editOT(${s.id})">編輯</button> <button class="btn btn-danger btn-sm" onclick="delOT(${s.id})">刪除</button></td></tr>`;
+  });
+  h += '</tbody></table>';
+  el.innerHTML = h;
+}
+
+// ====== DIVIDENDS ======
+function refreshDivStockSelect() {
+  const sel = document.getElementById('div-stock');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">-- 選擇股票 --</option>';
+  DATA.stocks.forEach(s => {
+    sel.innerHTML += `<option value="${s.id}">${s.ticker} (${s.country})</option>`;
+  });
+  sel.value = cur;
+}
+function onDivStockChange() {
+  const sid = parseNum(document.getElementById('div-stock').value);
+  const stock = DATA.stocks.find(s => s.id === sid);
+  if (stock) document.getElementById('div-shares').value = stock.shares;
+  calcDivTotal();
+}
+function calcDivTotal() {
+  const shares = parseNum(document.getElementById('div-shares').value);
+  const per = parseNum(document.getElementById('div-per').value);
+  document.getElementById('div-total').value = (shares * per).toFixed(0);
+}
+let editDivId = null;
+function addDividend() {
+  const stockId = parseNum(document.getElementById('div-stock').value);
+  const shares = parseNum(document.getElementById('div-shares').value);
+  const dividendPerShare = parseNum(document.getElementById('div-per').value);
+  const total = shares * dividendPerShare;
+  const date = document.getElementById('div-date').value;
+  if (!date) return alert('請輸入年月');
+  if (editDivId) {
+    const item = DATA.dividends.find(x => x.id === editDivId);
+    if (item) Object.assign(item, {stockId, shares, dividendPerShare, total, date});
+    editDivId = null;
+  } else {
+    DATA.dividends.push({id: genId(), stockId, shares, dividendPerShare, total, date});
+  }
+  save(); renderDiv();
+  ['div-shares','div-per','div-total','div-date'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('div-stock').value = '';
+}
+function editDiv(id) {
+  const s = DATA.dividends.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('div-stock').value = s.stockId;
+  document.getElementById('div-shares').value = s.shares;
+  document.getElementById('div-per').value = s.dividendPerShare;
+  document.getElementById('div-total').value = s.total;
+  document.getElementById('div-date').value = s.date;
+  editDivId = id;
+}
+function delDiv(id) {
+  if (!confirm('確定刪除？')) return;
+  DATA.dividends = DATA.dividends.filter(x => x.id !== id);
+  save(); renderDiv();
+}
+function renderDiv() {
+  const el = document.getElementById('div-table');
+  if (!DATA.dividends.length) { el.innerHTML = '<p class="empty">尚無股利</p>'; return; }
+  let h = '<table><thead><tr><th>股票</th><th>股數</th><th>每股股利</th><th>合計</th><th>年月</th><th>操作</th></tr></thead><tbody>';
+  DATA.dividends.forEach(s => {
+    const st = DATA.stocks.find(x => x.id === s.stockId);
+    h += `<tr><td>${st ? st.ticker : '(已刪除)'}</td><td>${fmt(s.shares)}</td><td>${fmtD(s.dividendPerShare)}</td><td>${fmt(s.total)}</td><td>${s.date}</td>
+    <td><button class="btn btn-outline btn-sm" onclick="editDiv(${s.id})">編輯</button> <button class="btn btn-danger btn-sm" onclick="delDiv(${s.id})">刪除</button></td></tr>`;
+  });
+  h += '</tbody></table>';
+  el.innerHTML = h;
+}
+
+// ====== RENTALS ======
+let editRentId = null;
+function addRental() {
+  const property = document.getElementById('rent-prop').value.trim();
+  const monthlyRent = parseNum(document.getElementById('rent-amount').value);
+  const startDate = document.getElementById('rent-start').value;
+  const endDate = document.getElementById('rent-end').value || '';
+  if (!property || !startDate) return alert('請輸入名稱與起始月份');
+  if (editRentId) {
+    const item = DATA.rentals.find(x => x.id === editRentId);
+    if (item) Object.assign(item, {property, monthlyRent, startDate, endDate});
+    editRentId = null;
+  } else {
+    DATA.rentals.push({id: genId(), property, monthlyRent, startDate, endDate});
+  }
+  save(); renderRent();
+  ['rent-prop','rent-amount','rent-start','rent-end'].forEach(id => document.getElementById(id).value = '');
+}
+function editRent(id) {
+  const s = DATA.rentals.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('rent-prop').value = s.property;
+  document.getElementById('rent-amount').value = s.monthlyRent;
+  document.getElementById('rent-start').value = s.startDate;
+  document.getElementById('rent-end').value = s.endDate || '';
+  editRentId = id;
+}
+function delRent(id) {
+  if (!confirm('確定刪除？')) return;
+  DATA.rentals = DATA.rentals.filter(x => x.id !== id);
+  save(); renderRent();
+}
+function renderRent() {
+  const el = document.getElementById('rent-table');
+  if (!DATA.rentals.length) { el.innerHTML = '<p class="empty">尚無租金收入</p>'; return; }
+  let h = '<table><thead><tr><th>物件</th><th>月租金</th><th>起始</th><th>中止</th><th>操作</th></tr></thead><tbody>';
+  DATA.rentals.forEach(s => {
+    h += `<tr><td>${s.property}</td><td>${fmt(s.monthlyRent)}</td><td>${s.startDate}</td><td>${s.endDate || '持續中'}</td>
+    <td><button class="btn btn-outline btn-sm" onclick="editRent(${s.id})">編輯</button> <button class="btn btn-danger btn-sm" onclick="delRent(${s.id})">刪除</button></td></tr>`;
+  });
+  h += '</tbody></table>';
+  el.innerHTML = h;
+}
+
+// ====== OTHER INCOMES ======
+let editOIId = null;
+function addOtherIncome() {
+  const item = document.getElementById('oi-item').value.trim();
+  const amount = parseNum(document.getElementById('oi-amount').value);
+  const date = document.getElementById('oi-date').value;
+  if (!item || !date) return alert('請輸入項目與年月');
+  if (editOIId) {
+    const obj = DATA.otherIncomes.find(x => x.id === editOIId);
+    if (obj) Object.assign(obj, {item, amount, date});
+    editOIId = null;
+  } else {
+    DATA.otherIncomes.push({id: genId(), item, amount, date});
+  }
+  save(); renderOI();
+  ['oi-item','oi-amount','oi-date'].forEach(id => document.getElementById(id).value = '');
+}
+function editOI(id) {
+  const s = DATA.otherIncomes.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('oi-item').value = s.item;
+  document.getElementById('oi-amount').value = s.amount;
+  document.getElementById('oi-date').value = s.date;
+  editOIId = id;
+}
+function delOI(id) {
+  if (!confirm('確定刪除？')) return;
+  DATA.otherIncomes = DATA.otherIncomes.filter(x => x.id !== id);
+  save(); renderOI();
+}
+function renderOI() {
+  const el = document.getElementById('oi-table');
+  if (!DATA.otherIncomes.length) { el.innerHTML = '<p class="empty">尚無其他收入</p>'; return; }
+  let h = '<table><thead><tr><th>項目</th><th>金額</th><th>年月</th><th>操作</th></tr></thead><tbody>';
+  DATA.otherIncomes.forEach(s => {
+    h += `<tr><td>${s.item}</td><td>${fmt(s.amount)}</td><td>${s.date}</td>
+    <td><button class="btn btn-outline btn-sm" onclick="editOI(${s.id})">編輯</button> <button class="btn btn-danger btn-sm" onclick="delOI(${s.id})">刪除</button></td></tr>`;
+  });
+  h += '</tbody></table>';
+  el.innerHTML = h;
+}
+
+// ====== LOAN AMORTIZATION ======
+function calcAmortization(principal, annualRate, termMonths, startDate, endDate) {
+  const r = annualRate / 100 / 12;
+  let monthlyPayment;
+  if (r === 0) {
+    monthlyPayment = principal / termMonths;
+  } else {
+    monthlyPayment = principal * r * Math.pow(1 + r, termMonths) / (Math.pow(1 + r, termMonths) - 1);
+  }
+  const schedule = [];
+  let balance = principal;
+  for (let i = 0; i < termMonths; i++) {
+    const date = monthAdd(startDate, i);
+    if (endDate && date > endDate) break;
+    const interest = balance * r;
+    let principalPay, payment;
+    if (i === termMonths - 1) {
+      // last period: absorb rounding
+      principalPay = balance;
+      payment = balance + interest;
+    } else {
+      payment = monthlyPayment;
+      principalPay = payment - interest;
+    }
+    balance = Math.max(0, balance - principalPay);
+    schedule.push({ period: i + 1, date, payment, principalPay, interest, balance });
+  }
+  return { monthlyPayment, schedule };
+}
+
+// ====== CREDIT LOANS ======
+function addCreditLoan() {
+  const principal = parseNum(document.getElementById('cl-principal').value);
+  const annualRate = parseNum(document.getElementById('cl-rate').value);
+  const termMonths = parseNum(document.getElementById('cl-term').value);
+  const bank = document.getElementById('cl-bank').value.trim();
+  const startDate = document.getElementById('cl-start').value;
+  const endDate = document.getElementById('cl-end').value || '';
+  if (!principal || !termMonths || !startDate) return alert('請填寫完整');
+  DATA.creditLoans.push({id: genId(), principal, annualRate, termMonths, bank, startDate, endDate});
+  save(); renderCL();
+  ['cl-principal','cl-rate','cl-term','cl-bank','cl-start','cl-end'].forEach(id => document.getElementById(id).value = '');
+}
+function delCL(id) {
+  if (!confirm('確定刪除？')) return;
+  DATA.creditLoans = DATA.creditLoans.filter(x => x.id !== id);
+  save(); renderCL();
+}
+function editCLEnd(id) {
+  const s = DATA.creditLoans.find(x => x.id === id);
+  if (!s) return;
+  const v = prompt('設定中止日 (YYYY-MM，留空取消)', s.endDate || '');
+  if (v === null) return;
+  s.endDate = v;
+  save(); renderCL();
+}
+function renderCL() {
+  const el = document.getElementById('cl-list');
+  if (!DATA.creditLoans.length) { el.innerHTML = '<p class="empty">尚無信貸</p>'; return; }
+  let h = '';
+  DATA.creditLoans.forEach(loan => {
+    const {monthlyPayment, schedule} = calcAmortization(loan.principal, loan.annualRate, loan.termMonths, loan.startDate, loan.endDate);
+    const totalPayment = schedule.reduce((s, x) => s + x.payment, 0);
+    const totalInterest = schedule.reduce((s, x) => s + x.interest, 0);
+    const totalPrincipal = schedule.reduce((s, x) => s + x.principalPay, 0);
+    h += `<div class="card" style="margin-top:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+        <strong>${loan.bank || '信貸'}</strong>
+        <span style="font-size:.85rem">本金 ${fmt(loan.principal)} | 利率 ${loan.annualRate}% | ${loan.termMonths}期 | 月付 ${fmt(Math.round(monthlyPayment))}</span>
+      </div>
+      <div style="font-size:.8rem;color:var(--text2)">${loan.startDate} ~ ${loan.endDate || monthAdd(loan.startDate, loan.termMonths - 1)}</div>
+      <div class="btn-group">
+        <button class="btn btn-outline btn-sm" onclick="editCLEnd(${loan.id})">設定中止日</button>
+        <button class="btn btn-danger btn-sm" onclick="delCL(${loan.id})">刪除</button>
+      </div>
+      <div style="margin-top:8px">
+        <div class="collapse-toggle" onclick="toggleCollapse(this)">攤還明細 (${schedule.length}期)</div>
+        <div class="collapse-body">
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>期數</th><th>年月</th><th>月付金</th><th>本金</th><th>利息</th><th>餘額</th></tr></thead>
+            <tbody>`;
+    schedule.forEach(row => {
+      h += `<tr><td>${row.period}</td><td>${row.date}</td><td>${fmt(Math.round(row.payment))}</td><td>${fmt(Math.round(row.principalPay))}</td><td>${fmt(Math.round(row.interest))}</td><td>${fmt(Math.round(row.balance))}</td></tr>`;
+    });
+    h += `<tr class="total-row"><td colspan="2">合計</td><td>${fmt(Math.round(totalPayment))}</td><td>${fmt(Math.round(totalPrincipal))}</td><td>${fmt(Math.round(totalInterest))}</td><td>-</td></tr>`;
+    h += '</tbody></table></div></div></div></div>';
+  });
+  el.innerHTML = h;
+}
+
+// ====== MORTGAGES ======
+function addMortgage() {
+  const principal = parseNum(document.getElementById('mg-principal').value);
+  const annualRate = parseNum(document.getElementById('mg-rate').value);
+  const termMonths = parseNum(document.getElementById('mg-term').value);
+  const property = document.getElementById('mg-prop').value.trim();
+  const startDate = document.getElementById('mg-start').value;
+  const endDate = document.getElementById('mg-end').value || '';
+  if (!principal || !termMonths || !startDate) return alert('請填寫完整');
+  DATA.mortgages.push({id: genId(), principal, annualRate, termMonths, property, startDate, endDate});
+  save(); renderMG();
+  ['mg-principal','mg-rate','mg-term','mg-prop','mg-start','mg-end'].forEach(id => document.getElementById(id).value = '');
+}
+function delMG(id) {
+  if (!confirm('確定刪除？')) return;
+  DATA.mortgages = DATA.mortgages.filter(x => x.id !== id);
+  save(); renderMG();
+}
+function editMGEnd(id) {
+  const s = DATA.mortgages.find(x => x.id === id);
+  if (!s) return;
+  const v = prompt('設定中止日 (YYYY-MM，留空取消)', s.endDate || '');
+  if (v === null) return;
+  s.endDate = v;
+  save(); renderMG();
+}
+function renderMG() {
+  const el = document.getElementById('mg-list');
+  if (!DATA.mortgages.length) { el.innerHTML = '<p class="empty">尚無房貸</p>'; return; }
+  let h = '';
+  DATA.mortgages.forEach(loan => {
+    const {monthlyPayment, schedule} = calcAmortization(loan.principal, loan.annualRate, loan.termMonths, loan.startDate, loan.endDate);
+    const totalPayment = schedule.reduce((s, x) => s + x.payment, 0);
+    const totalInterest = schedule.reduce((s, x) => s + x.interest, 0);
+    const totalPrincipal = schedule.reduce((s, x) => s + x.principalPay, 0);
+    h += `<div class="card" style="margin-top:10px">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px">
+        <strong>${loan.property || '房貸'}</strong>
+        <span style="font-size:.85rem">本金 ${fmt(loan.principal)} | 利率 ${loan.annualRate}% | ${loan.termMonths}期 | 月付 ${fmt(Math.round(monthlyPayment))}</span>
+      </div>
+      <div style="font-size:.8rem;color:var(--text2)">${loan.startDate} ~ ${loan.endDate || monthAdd(loan.startDate, loan.termMonths - 1)}</div>
+      <div class="btn-group">
+        <button class="btn btn-outline btn-sm" onclick="editMGEnd(${loan.id})">設定中止日</button>
+        <button class="btn btn-danger btn-sm" onclick="delMG(${loan.id})">刪除</button>
+      </div>
+      <div style="margin-top:8px">
+        <div class="collapse-toggle" onclick="toggleCollapse(this)">攤還明細 (${schedule.length}期)</div>
+        <div class="collapse-body">
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>期數</th><th>年月</th><th>月付金</th><th>本金</th><th>利息</th><th>餘額</th></tr></thead>
+            <tbody>`;
+    schedule.forEach(row => {
+      h += `<tr><td>${row.period}</td><td>${row.date}</td><td>${fmt(Math.round(row.payment))}</td><td>${fmt(Math.round(row.principalPay))}</td><td>${fmt(Math.round(row.interest))}</td><td>${fmt(Math.round(row.balance))}</td></tr>`;
+    });
+    h += `<tr class="total-row"><td colspan="2">合計</td><td>${fmt(Math.round(totalPayment))}</td><td>${fmt(Math.round(totalPrincipal))}</td><td>${fmt(Math.round(totalInterest))}</td><td>-</td></tr>`;
+    h += '</tbody></table></div></div></div></div>';
+  });
+  el.innerHTML = h;
+}
+
+// ====== OTHER LIABILITIES ======
+let editOLId = null;
+function addOtherLiability() {
+  const item = document.getElementById('ol-item').value.trim();
+  const amount = parseNum(document.getElementById('ol-amount').value);
+  const date = document.getElementById('ol-date').value;
+  if (!item || !date) return alert('請輸入項目與年月');
+  if (editOLId) {
+    const obj = DATA.otherLiabilities.find(x => x.id === editOLId);
+    if (obj) Object.assign(obj, {item, amount, date});
+    editOLId = null;
+  } else {
+    DATA.otherLiabilities.push({id: genId(), item, amount, date});
+  }
+  save(); renderOL();
+  ['ol-item','ol-amount','ol-date'].forEach(id => document.getElementById(id).value = '');
+}
+function editOL(id) {
+  const s = DATA.otherLiabilities.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('ol-item').value = s.item;
+  document.getElementById('ol-amount').value = s.amount;
+  document.getElementById('ol-date').value = s.date;
+  editOLId = id;
+}
+function delOL(id) {
+  if (!confirm('確定刪除？')) return;
+  DATA.otherLiabilities = DATA.otherLiabilities.filter(x => x.id !== id);
+  save(); renderOL();
+}
+function renderOL() {
+  const el = document.getElementById('ol-table');
+  if (!DATA.otherLiabilities.length) { el.innerHTML = '<p class="empty">尚無其他負債</p>'; return; }
+  let h = '<table><thead><tr><th>項目</th><th>金額</th><th>年月</th><th>操作</th></tr></thead><tbody>';
+  DATA.otherLiabilities.forEach(s => {
+    h += `<tr><td>${s.item}</td><td>${fmt(s.amount)}</td><td>${s.date}</td>
+    <td><button class="btn btn-outline btn-sm" onclick="editOL(${s.id})">編輯</button> <button class="btn btn-danger btn-sm" onclick="delOL(${s.id})">刪除</button></td></tr>`;
+  });
+  h += '</tbody></table>';
+  el.innerHTML = h;
+}
+
+// ====== CASH FLOW CALCULATIONS ======
+function getIncomeByMonth(months) {
+  // Returns {month: {category: amount}} for income
+  const result = {};
+  months.forEach(m => { result[m] = {}; });
+
+  // Salaries
+  DATA.salaries.forEach(sal => {
+    months.forEach(m => {
+      const amt = getSalaryForMonth(sal, m);
+      if (amt > 0) result[m]['薪資'] = (result[m]['薪資'] || 0) + amt;
+    });
+  });
+
+  // Overtimes
+  DATA.overtimes.forEach(ot => {
+    if (result[ot.date]) result[ot.date]['加班費'] = (result[ot.date]['加班費'] || 0) + ot.amount;
+  });
+
+  // Dividends
+  DATA.dividends.forEach(d => {
+    if (result[d.date]) result[d.date]['股利'] = (result[d.date]['股利'] || 0) + d.total;
+  });
+
+  // Rentals
+  DATA.rentals.forEach(r => {
+    months.forEach(m => {
+      if (m >= r.startDate && (!r.endDate || m <= r.endDate)) {
+        result[m]['租金'] = (result[m]['租金'] || 0) + r.monthlyRent;
+      }
+    });
+  });
+
+  // Other incomes
+  DATA.otherIncomes.forEach(o => {
+    if (result[o.date]) result[o.date]['其他收入'] = (result[o.date]['其他收入'] || 0) + o.amount;
+  });
+
+  return result;
+}
+
+function getExpenseByMonth(months) {
+  const result = {};
+  months.forEach(m => { result[m] = {}; });
+
+  // Credit loans
+  DATA.creditLoans.forEach(loan => {
+    const {schedule} = calcAmortization(loan.principal, loan.annualRate, loan.termMonths, loan.startDate, loan.endDate);
+    schedule.forEach(row => {
+      if (result[row.date]) {
+        const label = '信貸-' + (loan.bank || '');
+        result[row.date][label] = (result[row.date][label] || 0) + row.payment;
+      }
+    });
+  });
+
+  // Mortgages
+  DATA.mortgages.forEach(loan => {
+    const {schedule} = calcAmortization(loan.principal, loan.annualRate, loan.termMonths, loan.startDate, loan.endDate);
+    schedule.forEach(row => {
+      if (result[row.date]) {
+        const label = '房貸-' + (loan.property || '');
+        result[row.date][label] = (result[row.date][label] || 0) + row.payment;
+      }
+    });
+  });
+
+  // Other liabilities
+  DATA.otherLiabilities.forEach(o => {
+    if (result[o.date]) result[o.date]['其他負債'] = (result[o.date]['其他負債'] || 0) + o.amount;
+  });
+
+  return result;
+}
+
+// ====== SVG CHARTS ======
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function svgLineChart(data, width, height) {
+  // data: [{label, values:[{x, y}], color}]
+  if (!data.length || !data[0].values.length) return '<p class="empty">無資料</p>';
+
+  const pad = {top: 30, right: 20, bottom: 50, left: 70};
+  const w = width - pad.left - pad.right;
+  const h = height - pad.top - pad.bottom;
+
+  let allY = [];
+  data.forEach(d => d.values.forEach(v => allY.push(v.y)));
+  const minY = Math.min(0, ...allY);
+  const maxY = Math.max(1, ...allY);
+  const rangeY = maxY - minY || 1;
+  const numX = data[0].values.length;
+
+  function sx(i) { return pad.left + (numX > 1 ? (i / (numX - 1)) * w : w / 2); }
+  function sy(v) { return pad.top + h - ((v - minY) / rangeY) * h; }
+
+  let svg = `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" style="font-family:sans-serif">`;
+
+  // Grid lines
+  const gridCount = 5;
+  for (let i = 0; i <= gridCount; i++) {
+    const yVal = minY + (rangeY / gridCount) * i;
+    const yy = sy(yVal);
+    svg += `<line x1="${pad.left}" y1="${yy}" x2="${width - pad.right}" y2="${yy}" stroke="#e5e7eb" stroke-width="1"/>`;
+    svg += `<text x="${pad.left - 8}" y="${yy + 4}" text-anchor="end" font-size="10" fill="#6b7280">${fmt(Math.round(yVal))}</text>`;
+  }
+
+  // Zero line
+  if (minY < 0) {
+    const zy = sy(0);
+    svg += `<line x1="${pad.left}" y1="${zy}" x2="${width - pad.right}" y2="${zy}" stroke="#9ca3af" stroke-width="1" stroke-dasharray="4"/>`;
+  }
+
+  // X axis labels
+  const xLabels = data[0].values.map(v => v.x);
+  const step = Math.max(1, Math.floor(numX / 12));
+  xLabels.forEach((lbl, i) => {
+    if (i % step === 0 || i === numX - 1) {
+      svg += `<text x="${sx(i)}" y="${height - 10}" text-anchor="middle" font-size="9" fill="#6b7280" transform="rotate(-30 ${sx(i)} ${height - 10})">${lbl}</text>`;
+    }
+  });
+
+  // Lines & points
+  data.forEach(series => {
+    const pts = series.values.map((v, i) => `${sx(i).toFixed(1)},${sy(v.y).toFixed(1)}`).join(' ');
+    svg += `<polyline points="${pts}" fill="none" stroke="${series.color}" stroke-width="2"/>`;
+    series.values.forEach((v, i) => {
+      svg += `<circle cx="${sx(i).toFixed(1)}" cy="${sy(v.y).toFixed(1)}" r="3" fill="${series.color}"><title>${escHtml(v.x)}: ${fmt(Math.round(v.y))}</title></circle>`;
+    });
+  });
+
+  // Legend
+  let lx = pad.left;
+  data.forEach(series => {
+    svg += `<rect x="${lx}" y="6" width="12" height="12" rx="2" fill="${series.color}"/>`;
+    svg += `<text x="${lx + 16}" y="16" font-size="11" fill="#374151">${escHtml(series.label)}</text>`;
+    lx += series.label.length * 12 + 30;
+  });
+
+  svg += '</svg>';
+  return svg;
+}
+
+function svgPieChart(data, width, height) {
+  // data: [{label, value, color}]
+  if (!data.length) return '<p class="empty">無資料</p>';
+  const total = data.reduce((s, d) => s + d.value, 0);
+  if (total === 0) return '<p class="empty">無資料</p>';
+
+  const cx = width / 2, cy = height / 2 - 10;
+  const r = Math.min(cx, cy) - 40;
+
+  let svg = `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" style="font-family:sans-serif">`;
+
+  let startAngle = -Math.PI / 2;
+  data.forEach((d, i) => {
+    const sliceAngle = (d.value / total) * 2 * Math.PI;
+    const endAngle = startAngle + sliceAngle;
+    const x1 = cx + r * Math.cos(startAngle);
+    const y1 = cy + r * Math.sin(startAngle);
+    const x2 = cx + r * Math.cos(endAngle);
+    const y2 = cy + r * Math.sin(endAngle);
+    const largeArc = sliceAngle > Math.PI ? 1 : 0;
+
+    if (data.length === 1) {
+      svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${d.color}"><title>${escHtml(d.label)}: ${fmt(Math.round(d.value))} (100%)</title></circle>`;
+    } else {
+      svg += `<path d="M${cx},${cy} L${x1.toFixed(2)},${y1.toFixed(2)} A${r},${r} 0 ${largeArc} 1 ${x2.toFixed(2)},${y2.toFixed(2)} Z" fill="${d.color}" stroke="#fff" stroke-width="1.5">`;
+      svg += `<title>${escHtml(d.label)}: ${fmt(Math.round(d.value))} (${((d.value/total)*100).toFixed(1)}%)</title></path>`;
+    }
+    startAngle = endAngle;
+  });
+
+  // Legend
+  const legendY = height - 30;
+  const perRow = Math.min(data.length, 4);
+  const legendW = width / perRow;
+  data.forEach((d, i) => {
+    const row = Math.floor(i / perRow);
+    const col = i % perRow;
+    const lx = col * legendW + 10;
+    const ly = legendY + row * 16;
+    svg += `<rect x="${lx}" y="${ly}" width="10" height="10" rx="2" fill="${d.color}"/>`;
+    const pct = ((d.value / total) * 100).toFixed(0);
+    svg += `<text x="${lx + 14}" y="${ly + 9}" font-size="9" fill="#374151">${escHtml(d.label)} ${pct}%</text>`;
+  });
+
+  svg += '</svg>';
+  return svg;
+}
+
+function svgBarChart(data, width, height) {
+  // data: [{label, value, color}]
+  if (!data.length) return '<p class="empty">無資料</p>';
+  const maxV = Math.max(1, ...data.map(d => d.value));
+
+  const pad = {top: 20, right: 20, bottom: 50, left: 70};
+  const w = width - pad.left - pad.right;
+  const h = height - pad.top - pad.bottom;
+  const barW = Math.min(50, (w / data.length) * 0.7);
+  const gap = (w / data.length);
+
+  let svg = `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" style="font-family:sans-serif">`;
+
+  // Grid
+  for (let i = 0; i <= 4; i++) {
+    const yVal = (maxV / 4) * i;
+    const yy = pad.top + h - (yVal / maxV) * h;
+    svg += `<line x1="${pad.left}" y1="${yy}" x2="${width - pad.right}" y2="${yy}" stroke="#e5e7eb"/>`;
+    svg += `<text x="${pad.left - 8}" y="${yy + 4}" text-anchor="end" font-size="10" fill="#6b7280">${fmt(Math.round(yVal))}</text>`;
+  }
+
+  data.forEach((d, i) => {
+    const bh = (d.value / maxV) * h;
+    const bx = pad.left + i * gap + (gap - barW) / 2;
+    const by = pad.top + h - bh;
+    svg += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="${d.color}">`;
+    svg += `<title>${escHtml(d.label)}: ${fmt(Math.round(d.value))}</title></rect>`;
+    svg += `<text x="${(bx + barW / 2).toFixed(1)}" y="${height - 10}" text-anchor="middle" font-size="9" fill="#6b7280" transform="rotate(-25 ${(bx + barW / 2).toFixed(1)} ${height - 10})">${escHtml(d.label)}</text>`;
+    // Value on top
+    if (bh > 15) {
+      svg += `<text x="${(bx + barW / 2).toFixed(1)}" y="${(by - 4).toFixed(1)}" text-anchor="middle" font-size="9" fill="#374151">${fmt(Math.round(d.value))}</text>`;
+    }
+  });
+
+  svg += '</svg>';
+  return svg;
+}
+
+// ====== OVERVIEW ======
+function getFilterRange() {
+  let from = document.getElementById('filter-from').value;
+  let to = document.getElementById('filter-to').value;
+  if (!from) {
+    // Default: find earliest date in data, or current year start
+    let earliest = nowMonth().slice(0, 4) + '-01';
+    DATA.salaries.forEach(s => { if (s.startDate < earliest) earliest = s.startDate; });
+    DATA.overtimes.forEach(s => { if (s.date < earliest) earliest = s.date; });
+    DATA.dividends.forEach(s => { if (s.date < earliest) earliest = s.date; });
+    DATA.rentals.forEach(s => { if (s.startDate < earliest) earliest = s.startDate; });
+    DATA.otherIncomes.forEach(s => { if (s.date < earliest) earliest = s.date; });
+    DATA.creditLoans.forEach(s => { if (s.startDate < earliest) earliest = s.startDate; });
+    DATA.mortgages.forEach(s => { if (s.startDate < earliest) earliest = s.startDate; });
+    DATA.otherLiabilities.forEach(s => { if (s.date < earliest) earliest = s.date; });
+    from = earliest;
+    document.getElementById('filter-from').value = from;
+  }
+  if (!to) {
+    // Default: find latest date or current month + 12
+    let latest = monthAdd(nowMonth(), 12);
+    DATA.salaries.forEach(s => { if (s.endDate && s.endDate > latest) latest = s.endDate; });
+    DATA.creditLoans.forEach(s => { const e = s.endDate || monthAdd(s.startDate, s.termMonths - 1); if (e > latest) latest = e; });
+    DATA.mortgages.forEach(s => { const e = s.endDate || monthAdd(s.startDate, s.termMonths - 1); if (e > latest) latest = e; });
+    to = latest;
+    // Cap at 120 months from 'from'
+    const maxTo = monthAdd(from, 120);
+    if (to > maxTo) to = maxTo;
+    document.getElementById('filter-to').value = to;
+  }
+  return {from, to};
+}
+
+function renderOverview() {
+  const {from, to} = getFilterRange();
+  const months = monthRange(from, to);
+  if (!months.length) return;
+
+  const incomeByMonth = getIncomeByMonth(months);
+  const expenseByMonth = getExpenseByMonth(months);
+
+  // Build monthly summary
+  const rows = [];
+  let totalIncome = 0, totalExpense = 0;
+  const incomeCatTotals = {};
+  const expenseCatTotals = {};
+
+  months.forEach(m => {
+    const inc = incomeByMonth[m] || {};
+    const exp = expenseByMonth[m] || {};
+    const mIncome = Object.values(inc).reduce((s, v) => s + v, 0);
+    const mExpense = Object.values(exp).reduce((s, v) => s + v, 0);
+    const surplus = mIncome - mExpense;
+    totalIncome += mIncome;
+    totalExpense += mExpense;
+    rows.push({month: m, income: mIncome, expense: mExpense, surplus});
+
+    for (const [k, v] of Object.entries(inc)) incomeCatTotals[k] = (incomeCatTotals[k] || 0) + v;
+    for (const [k, v] of Object.entries(exp)) expenseCatTotals[k] = (expenseCatTotals[k] || 0) + v;
+  });
+
+  // Summary cards
+  document.getElementById('overview-summary').innerHTML = `
+    <div class="summary-card sc-income"><div class="val">${fmt(Math.round(totalIncome))}</div><div class="lbl">總收入</div></div>
+    <div class="summary-card sc-expense"><div class="val">${fmt(Math.round(totalExpense))}</div><div class="lbl">總支出</div></div>
+    <div class="summary-card sc-surplus"><div class="val">${fmt(Math.round(totalIncome - totalExpense))}</div><div class="lbl">淨現金流</div></div>`;
+
+  // Table
+  let tbl = '<table><thead><tr><th>月份</th><th>收入</th><th>支出</th><th>結餘</th></tr></thead><tbody>';
+  rows.forEach(r => {
+    const cls = r.surplus >= 0 ? 'text-green' : 'text-red';
+    tbl += `<tr><td>${r.month}</td><td class="text-green">${fmt(Math.round(r.income))}</td><td class="text-red">${fmt(Math.round(r.expense))}</td><td class="${cls}">${fmt(Math.round(r.surplus))}</td></tr>`;
+  });
+  tbl += `<tr class="total-row"><td>合計</td><td class="text-green">${fmt(Math.round(totalIncome))}</td><td class="text-red">${fmt(Math.round(totalExpense))}</td><td class="${totalIncome - totalExpense >= 0 ? 'text-blue' : 'text-red'}">${fmt(Math.round(totalIncome - totalExpense))}</td></tr>`;
+  tbl += '</tbody></table>';
+  document.getElementById('overview-table').innerHTML = tbl;
+
+  // Line chart
+  const lineData = [
+    {label: '收入', color: '#10b981', values: rows.map(r => ({x: r.month, y: r.income}))},
+    {label: '支出', color: '#ef4444', values: rows.map(r => ({x: r.month, y: r.expense}))},
+    {label: '結餘', color: '#2563eb', values: rows.map(r => ({x: r.month, y: r.surplus}))}
+  ];
+  document.getElementById('overview-line-chart').innerHTML = svgLineChart(lineData, 700, 300);
+
+  // Income pie
+  const incPieData = Object.entries(incomeCatTotals).filter(([,v]) => v > 0).map(([k, v], i) => ({label: k, value: v, color: COLORS[i % COLORS.length]}));
+  document.getElementById('overview-income-pie').innerHTML = svgPieChart(incPieData, 400, 280);
+
+  // Expense pie
+  const expPieData = Object.entries(expenseCatTotals).filter(([,v]) => v > 0).map(([k, v], i) => ({label: k, value: v, color: COLORS[(i + 3) % COLORS.length]}));
+  document.getElementById('overview-expense-pie').innerHTML = svgPieChart(expPieData, 400, 280);
+
+  // Asset bar chart
+  const assetData = [];
+  DATA.stocks.forEach(s => assetData.push({label: s.ticker, value: s.shares, color: COLORS[0]}));
+  DATA.otherAssets.forEach(s => assetData.push({label: s.name, value: s.amount, color: COLORS[1]}));
+  document.getElementById('overview-asset-bar').innerHTML = assetData.length ? svgBarChart(assetData, 700, 280) : '<p class="empty">尚無資產資料</p>';
+}
+
+// ====== SETTINGS ======
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'cashflow-data-' + nowMonth() + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function importJSON(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      const d = JSON.parse(ev.target.result);
+      const empty = emptyState();
+      for (const k of Object.keys(empty)) { if (!d[k]) d[k] = []; }
+      DATA = d;
+      save();
+      renderAll();
+      alert('匯入成功');
+    } catch(err) { alert('匯入失敗: ' + err.message); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+function exportToTextarea() {
+  document.getElementById('settings-textarea').value = JSON.stringify(DATA, null, 2);
+}
+function importFromTextarea() {
+  const raw = document.getElementById('settings-textarea').value.trim();
+  if (!raw) return alert('文字框為空');
+  try {
+    const d = JSON.parse(raw);
+    const empty = emptyState();
+    for (const k of Object.keys(empty)) { if (!d[k]) d[k] = []; }
+    DATA = d;
+    save();
+    renderAll();
+    alert('匯入成功');
+  } catch(err) { alert('匯入失敗: ' + err.message); }
+}
+function clearAllData() {
+  if (!confirm('確定要清除所有資料？此操作無法復原。')) return;
+  if (!confirm('再次確認：所有資料將被刪除！')) return;
+  DATA = emptyState();
+  save();
+  renderAll();
+}
+
+// ====== RENDER ALL ======
+function renderAll() {
+  renderStocks();
+  renderOA();
+  renderSalaries();
+  renderOT();
+  refreshDivStockSelect();
+  renderDiv();
+  renderRent();
+  renderOI();
+  renderCL();
+  renderMG();
+  renderOL();
+  renderOverview();
+}
+
+// ====== INIT ======
+load();
+renderAll();
+</script>
+</body>
+</html>
